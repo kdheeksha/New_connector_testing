@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triple Whale attribution cheat sheet</title>
+<meta name="claude:search" content="One-page cheat sheet that explains the Triple Whale attribution table, its channels, models, attribution windows and the CAC and new-customer metrics. Laid out as compact tables and term cards for quick reference. Also a glossary or primer for an e-commerce attribution data project.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout idea: dense reference sheet, three columns on desktop, one on phone */
+  --bg:#f6f7f5; --panel:#ffffff; --ink:#1b2a2f; --muted:#5a6b70; --line:#d9dfdd; --accent:#0b6e75; --accent-soft:#dff0f0; --warn:#b4540a; --warn-soft:#fbeadb;
+  --display:"Fraunces",Georgia,serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181a;--panel:#172326;--ink:#e6efee;--muted:#9bb0b3;--line:#2a3b3f;--accent:#58c4cb;--accent-soft:#17383b;--warn:#f0a15e;--warn-soft:#3a2716;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10181a;--panel:#172326;--ink:#e6efee;--muted:#9bb0b3;--line:#2a3b3f;--accent:#58c4cb;--accent-soft:#17383b;--warn:#f0a15e;--warn-soft:#3a2716;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--body)}
+.sheet{max-width:1100px;margin:0 auto;padding:20px 16px 28px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--accent);padding-bottom:10px;margin-bottom:14px}
+h1{font:600 26px/1.1 var(--display);margin:0;text-wrap:balance}
+header p{margin:0;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:860px){.grid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-width:0}
+section.wide{grid-column:1/-1}
+h2{font:600 11.5px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+dl{margin:0;display:grid;gap:7px}
+dt{font-weight:600}
+dd{margin:0;color:var(--muted)}
+code,.m{font-family:var(--mono);font-size:12px;background:var(--accent-soft);padding:1px 5px;border-radius:3px;color:var(--ink)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:13px;background:var(--accent-soft);padding:8px 10px;border-radius:4px;margin:6px 0}
+.trap{background:var(--warn-soft);border-left:4px solid var(--warn);padding:8px 10px;border-radius:4px;margin-top:8px}
+.trap b{color:var(--warn)}
+ul{margin:0;padding-left:18px}
+li{margin:2px 0}
+footer{margin-top:12px;color:var(--muted);font-size:12px}
+@media print{body{background:#fff}.sheet{padding:0}}
+</style>
+</head>
+<body>
+<div class="sheet">
+<header>
+  <h1>Triple Whale attribution cheat sheet</h1>
+  <p>TrueSeaMoss connector project. Meta and Google, CAC and new customers.</p>
+</header>
+
+<div class="grid">
+
+<section>
+<h2>Where the data lives</h2>
+<dl>
+  <dt><code>pixel_joined_tvf()</code></dt>
+  <dd>Triple Whale's attribution table. One row per day, channel, campaign, model and window. Queries 1, 2 and 3 read it.</dd>
+  <dt><code>ads_table</code></dt>
+  <dd>What the ad platform reports itself. Query 4 reads <code>conversions</code> from it.</dd>
+  <dt><code>TripleWhaleData_gs</code></dt>
+  <dd>BigQuery table fed by the old manual Google Sheet. The thing we compare against.</dd>
+  <dt><code>Trueseamoss_TripleWhale_Test_Query_1 to _5</code></dt>
+  <dd>The new connector tables in BigQuery, one per query.</dd>
+</dl>
+<p style="margin:8px 0 0;color:var(--muted)">TVF means table-valued function. It is used like a table, with brackets.</p>
+</section>
+
+<section>
+<h2>Columns you filter and group by</h2>
+<dl>
+  <dt><code>event_date</code></dt>
+  <dd>The day the activity happened. Every result is one row per day.</dd>
+  <dt><code>channel</code></dt>
+  <dd>The ad platform: <code>facebook-ads</code> (Meta) or <code>google-ads</code>.</dd>
+  <dt><code>campaign_name</code></dt>
+  <dd>Matched with <code>LIKE</code> to make segments: Brand, DG (Demand Gen), Prospecting, or product (Gels, Electrolytes).</dd>
+  <dt><code>model</code> and <code>attribution_window</code></dt>
+  <dd>The two attribution choices. See the next two boxes.</dd>
+</dl>
+</section>
+
+<section>
+<h2>Attribution model: who gets credit</h2>
+<p style="margin:0 0 6px;color:var(--muted)">A customer may see several ads before buying. The model decides which ad gets the sale.</p>
+<dl>
+  <dt>First Click</dt>
+  <dd>The first ad they touched. What brought them in.</dd>
+  <dt>Last Click</dt>
+  <dd>The last ad before the purchase. The final nudge.</dd>
+  <dt>Triple Attribution</dt>
+  <dd>Triple Whale's blended model. Credit is spread across the journey.</dd>
+</dl>
+</section>
+
+<section>
+<h2>Attribution window: how far back</h2>
+<p style="margin:0 0 6px;color:var(--muted)">How many days back from a purchase Triple Whale looks for an ad touch.</p>
+<dl>
+  <dt><code>7_days</code>, <code>28_days</code></dt>
+  <dd>Only touches inside the last 7 or 28 days count.</dd>
+  <dt><code>lifetime</code></dt>
+  <dd>No limit. A click from any earlier date counts.</dd>
+  <dt>Also available</dt>
+  <dd><code>1_day</code> and <code>14_days</code>.</dd>
+</dl>
+</section>
+
+<section>
+<h2>The metrics</h2>
+<dl>
+  <dt>Spend</dt>
+  <dd>Ad money spent. <code>SUM(spend)</code></dd>
+  <dt>NCP (new customer purchases)</dt>
+  <dd>Orders from first-time buyers. <code>SUM(new_customer_orders)</code></dd>
+  <dt>CAC, called <code>nccpa</code> in the SQL</dt>
+  <dd>Cost to get one new customer. Lower is better.</dd>
+  <dt>In-app purchases and in-app CPA</dt>
+  <dd>What Meta itself reports, from <code>ads_table.conversions</code>.</dd>
+</dl>
+<div class="formula">CAC = spend / NCP</div>
+</section>
+
+<section>
+<h2>Reading a metric name</h2>
+<p style="margin:0 0 6px;color:var(--muted)">Each metric is channel + segment + model + window + CAC or NCP.</p>
+<div class="tablewrap">
+<table>
+  <tr><th>Name</th><th>Means</th></tr>
+  <tr><td class="m">triple_whale_meta_cac_first_touch_7d</td><td>Meta, First Click, CAC</td></tr>
+  <tr><td class="m">brand_triple_att_28d</td><td>Google Brand, Triple Attribution, 28 days</td></tr>
+  <tr><td class="m">meta_inapp_purchases</td><td>Meta's own purchase count</td></tr>
+</table>
+</div>
+<div class="trap"><b>Naming trap.</b> The "7d" columns for First Click and Triple Attribution really use <code>lifetime</code>. Only Last Click uses <code>7_days</code>. The 28d columns use <code>28_days</code>.</div>
+</section>
+
+<section class="wide">
+<h2>The four connector queries</h2>
+<div class="tablewrap">
+<table>
+  <tr><th>Query</th><th>Channel</th><th>Source</th><th>Gives</th><th>Note</th></tr>
+  <tr><td>1</td><td>Meta</td><td class="m">pixel_joined_tvf()</td><td>CAC and NCP for 3 models, 7d and 28d</td><td>First and Last Click are named <code>First Click</code> and <code>Last Click</code></td></tr>
+  <tr><td>2</td><td>Google, all campaigns</td><td class="m">pixel_joined_tvf()</td><td>CAC for 3 models, 7d and 28d</td><td></td></tr>
+  <tr><td>3</td><td>Google, by segment</td><td class="m">pixel_joined_tvf()</td><td>Brand, DG, Prospecting CAC</td><td>The <code>LIKE</code> filter lives in a <code>CASE</code> in SELECT, to avoid the 10,000 optimizer limit</td></tr>
+  <tr><td>4</td><td>Meta platform-reported</td><td class="m">ads_table</td><td>In-app purchases and CPA</td><td>No 28-day version</td></tr>
+</table>
+</div>
+<p style="margin:8px 0 0;color:var(--muted)">Query 5 was a spare and is not needed. 20 existing metrics plus 18 new 28-day metrics make 38.</p>
+</section>
+
+<section>
+<h2>Tools</h2>
+<dl>
+  <dt>Willy</dt>
+  <dd>Triple Whale's SQL studio. Where the queries were written and tested.</dd>
+  <dt>Moby</dt>
+  <dd>Triple Whale's AI assistant. It pointed us to <code>ads_table.conversions</code>.</dd>
+  <dt>Daton</dt>
+  <dd>Runs the queries daily and loads BigQuery. Max 5 queries. It fills in <code>@startDate</code> and <code>@endDate</code>.</dd>
+</dl>
+</section>
+
+<section>
+<h2>How we validated</h2>
+<ul>
+  <li>Run the query in Willy for a date range.</li>
+  <li>Pull the sheet's column from BigQuery for the same dates.</li>
+  <li>Compare per day. Report the average and maximum gap.</li>
+  <li>Under about 1% average counted as a match.</li>
+  <li>The sheet has no 28-day numbers, so those 18 cannot be checked against it.</li>
+</ul>
+</section>
+
+<section>
+<h2>Gotchas</h2>
+<ul>
+  <li>Wide date ranges hit Willy's 16 GB memory limit. Use a week or two.</li>
+  <li>Do not name an alias the same as a column. Use <code>AS total_spend</code>.</li>
+  <li>The sheet table has three rows per date. Pick the realistic one.</li>
+  <li>Gels NCP in the sheet was never a true count: about 83 a day against about 1,800 from the connector. Expect a jump at cutover.</li>
+  <li>Last Click gives the same value for 7, 14, 28 days and lifetime, so its 28d columns repeat the 7d ones.</li>
+</ul>
+</section>
+
+</div>
+<footer>Built from the Triple Whale validation handoff and BRD sessions. Typical validation gap: 0.3 to 1%.</footer>
+</div>
+</body>
+</html>
